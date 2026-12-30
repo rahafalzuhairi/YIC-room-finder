@@ -66,6 +66,7 @@ retryBtn.addEventListener('click', loadRooms);
 clearBtn.addEventListener('click', () => {
     searchInput.value = '';
     pendingSearch = null;
+    savedRoom = null;
     searchInput.focus();
     if (!dataLoaded) return;
     resetDisplay();
@@ -150,6 +151,11 @@ function search(inputValue) {
 
 // Choosing one room from the search, the suggestions or the map
 function selectRoom(room) {
+    if (pickingLocation) {
+        searchInput.blur();
+        setRoomLocation(room);
+        return;
+    }
     searchInput.value = room["room-code"];
     searchInput.blur();
     displayRoom(room);
@@ -398,12 +404,13 @@ function getDoor(room) {
 // The route as one list of points for each floor the person walks on
 function getRoute(room) {
     if (!getRoomShape(room) || !routePoints[room.building] || !room["path-id"]) return null;
+    if (currentLocation) return getLocationRoute(room);
 
     const lines = routePoints[room.building];
     const type = getRouteType(room);
     const door = getDoor(room);
     const floorNumber = getFloorNumber(room);
-    const route = {};
+    const route = { from: 0 };      // the floor where the walk starts
     let points;
 
     if (floorNumber === 0) {
@@ -442,6 +449,7 @@ function getTurn(a, b, c) {
 function getDirections(room) {
     const route = getRoute(room);
     if (!route) return [room.direction];
+    if (currentLocation) return getLocationDirections(room, route);
 
     const floorNumber = getFloorNumber(room);
     const type = getRouteType(room);
@@ -506,8 +514,8 @@ function displayMap(room) {
     clearHighlights();
     if (!room) return;
 
-    // Start from the first part of the route: the ground floor, even for the first floor rooms
-    displayFloor(currentRoute ? 0 : getFloorNumber(room));
+    // Start from the first part of the route, on the floor where the person is
+    displayFloor(currentRoute ? currentRoute.from : getFloorNumber(room));
     recenterMap();
 }
 
@@ -530,6 +538,11 @@ function displayFloor(floorNumber) {
             if (targetShape) targetShape.classList.add('blink-green');
         }
         displayRoute();
+    } else if (currentLocation && currentLocation.floor === floorNumber) {
+        // No room yet: show only where the person is
+        const { x, y } = currentLocation;
+        createSvgElement('circle', { cx: x, cy: y, r: 16, class: 'start-point' }, routeLayer);
+        writeRouteLabel(translate('you'), x + 28, y, 'start');
     }
 }
 
@@ -559,19 +572,25 @@ function writeRoomLabels() {
 
 function displayRoute() {
     const points = currentRoute && currentRoute[currentFloor];
-    nextStepBtn.style.display = currentRoute && currentRoute[1] && currentFloor === 0 ? 'block' : 'none';
+    const isStartFloor = currentRoute && currentRoute.from === currentFloor;
+    const usesStairs = currentRoute && currentRoute[0] && currentRoute[1];
+    nextStepBtn.style.display = usesStairs && isStartFloor ? 'block' : 'none';
+    nextStepBtn.dataset.text = currentFloor === 0 ? 'nextStepBtn' : 'nextStepDownBtn';
+    nextStepBtn.textContent = translate(nextStepBtn.dataset.text);
 
     if (points) {
-        const d = 'M' + points.map(point => point.join(',')).join('L');
-        createSvgElement('path', { d, class: 'route-border' }, routeLayer);
-        createSvgElement('path', { d, class: 'route-line', pathLength: 1, 'marker-end': 'url(#routeArrow)' }, routeLayer);
+        if (points.length > 1) {
+            const d = 'M' + points.map(point => point.join(',')).join('L');
+            createSvgElement('path', { d, class: 'route-border' }, routeLayer);
+            createSvgElement('path', { d, class: 'route-line', pathLength: 1, 'marker-end': 'url(#routeArrow)' }, routeLayer);
+        }
 
         const [x, y] = points[0];
         createSvgElement('circle', { cx: x, cy: y, r: 16, class: 'start-point' }, routeLayer);
         // the stairs label goes to the left of the point, away from the route
-        const fromStairs = currentFloor === 1;
-        writeRouteLabel(translate(fromStairs ? 'stairs' : 'start'), fromStairs ? x - 28 : x + 28, y, fromStairs ? 'end' : 'start');
-        if (currentFloor === 0 && currentRoute[1]) {
+        if (isStartFloor) writeRouteLabel(translate(currentLocation ? 'you' : 'start'), x + 28, y, 'start');
+        else writeRouteLabel(translate('stairs'), x - 28, y, 'end');
+        if (usesStairs && isStartFloor) {
             const [endX, endY] = points[points.length - 1];
             writeRouteLabel(translate('stairs'), endX - 28, endY, 'end');
         }
@@ -612,13 +631,13 @@ function changeFloor(floorNumber) {
 
 floorBtn0.addEventListener('click', () => changeFloor(0));
 floorBtn1.addEventListener('click', () => changeFloor(1));
-nextStepBtn.addEventListener('click', () => changeFloor(1));
+nextStepBtn.addEventListener('click', () => changeFloor(1 - currentFloor));
 
 
 /* ---------- Moving the map ----------
    mapView is the visible part of the map. Its shape always matches the container. */
 
-const mapBounds = { x: -40, y: 140, width: 1200, height: 3090 };
+const mapBounds = { x: -40, y: 140, width: 1200, height: 3350 };
 const minViewWidth = 220;
 let mapView = { x: 0, y: 1500, width: 1000 };
 let mapFrame = 0;               // the waiting drawing frame
@@ -715,7 +734,8 @@ function getCenteredView() {
     const corners = points.map(([x, y]) => ({ x, y }));
     if (getFloorNumber(currentRoom) === currentFloor) corners.push(...getShapePoints(getRoomShape(currentRoom)));
     // the stairs label is written on the left of the stairs point
-    if (currentRoute[1]) corners.push({ x: stairsX - 100, y: points[0][1] });
+    const stairsPoint = points.find(([x]) => x === stairsX);
+    if (stairsPoint) corners.push({ x: stairsX - 100, y: stairsPoint[1] });
     const box = getBox(corners);
 
     // Keep the route away from the buttons on the right and at the bottom
@@ -838,8 +858,11 @@ function tapMap(e) {
     }
     lastTap = { x: e.clientX, y: e.clientY, time: e.timeStamp };
     const shape = tapStart.shape;
-    if (!shape) return;
     tapTimer = setTimeout(() => {
+        if (!shape) {
+            if (pickingLocation) setPointLocation(e.clientX, e.clientY);
+            return;
+        }
         const room = roomData.find(item => getFloorNumber(item) === currentFloor && getRoomShape(item) === shape);
         if (room) selectRoom(room);
     }, 300);
@@ -894,7 +917,9 @@ document.addEventListener('langChanged', () => {
     if (showMessage) showMessage();
     if (currentRoom) writeRoomInfo(currentRoom);
     hideSuggestions();
+    writeLocation();
     displayFloor(currentFloor);
 });
 
+writeLocation();
 loadRooms();

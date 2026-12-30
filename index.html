@@ -62,6 +62,12 @@
 
 <!-- Map area: the direction is always ltr so the map is never flipped -->
 <div class="map-area">
+<!-- Where the route starts: the Central Area, or the location the user picks on the map -->
+<div class="location-controls">
+    <span id="locationText"></span>
+    <button id="locationBtn" class="location-btn" type="button"></button>
+    <button id="clearLocationBtn" class="clear-location-btn" type="button" aria-label="Remove my location" data-label="clearLocation">&times;</button>
+</div>
 <div class="floor-controls">
     <button id="floorBtn0" class="floor-btn" type="button" data-text="floor0">Ground floor</button>
     <button id="floorBtn1" class="floor-btn" type="button" data-text="floor1">First floor</button>
@@ -464,12 +470,13 @@
     </defs>
         </svg>
     </div>
-    <p class="map-hint" data-text="mapHint">Drag to move, pinch to zoom, tap a room to select it.</p>
+    <p id="mapHint" class="map-hint" data-text="mapHint" aria-live="polite">Drag to move, pinch to zoom, tap a room to select it.</p>
 </div>
 </main>
     
     <!--java script code-->
     <script src="i18n.js"></script>
+    <script src="location.js"></script>
     <script src="functionality.js"></script>
 
 </body>

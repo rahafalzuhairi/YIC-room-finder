@@ -443,6 +443,56 @@ button {
   color: #c3cdd3;
 }
 
+/* Location of the user */
+.location-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-size: 0.9rem;
+}
+
+.location-controls span {
+  flex: 1;
+  min-width: 0;
+}
+
+.location-btn,
+.clear-location-btn {
+  min-width: 44px;
+  min-height: 44px;
+  border: none;
+  border-radius: 8px;
+  background-color: #ffffff;
+  color: #16222a;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.location-btn {
+  padding: 8px 14px;
+  font-size: 0.85rem;
+}
+
+.clear-location-btn {
+  display: none;
+  font-size: 1.3rem;
+  line-height: 1;
+}
+
+/* While the next tap sets the location */
+.svg-container.picking-location {
+  outline: 3px solid #ffd54a;
+  outline-offset: -3px;
+  cursor: crosshair;
+}
+
+.picking-hint {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #ffd54a;
+}
+
 .rooms {
   fill: rgb(150, 164, 172);
   stroke: none;
