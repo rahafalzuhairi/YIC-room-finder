@@ -2,62 +2,84 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Room Finder</title>
-  <link rel="stylesheet" href="styling.css">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
-  <!-- FontAwesome for Search and Clear icons -->
+  <title>YIC Room Finder</title>
+  <meta name="description" content="Find any classroom, lab or office in the YIC labs and classes buildings, with a map and directions.">
+  <meta name="theme-color" content="#007a47">
+  <link rel="icon" href="logo.svg" type="image/svg+xml">
   <link rel="stylesheet" href="styling.css">
-  </head>
-<body>
+</head>
+<body data-title="pageTitle">
 
   <!-- Top Green Header Section -->
   <header class="app-header">
-    <div style="margin-bottom: 20px;">
-        <a href="aboutUs.html" class="about-link" target="_self">About Us</a>
-    </div>
+      <button id="langBtn" class="lang-btn" type="button">العربية</button>
+      <a href="aboutUs.html" class="about-link" data-text="aboutLink">About Us</a>
 
       <!-- logo Icon -->
       <div class="header-logo">
-        <img src="logo.svg" id="logo">
-        <h2>YIC Room Finder</h2>
+        <img src="logo.svg" id="logo" alt="">
+        <h1 data-text="pageTitle">YIC Room Finder</h1>
       </div>
 
-    <p class="header-subtitle">Find your classroom in no time!</p>
+    <p class="header-subtitle" data-text="subtitle">Find your classroom in no time!</p>
     <!-- Search Input Bar -->
     <div class="search-box">
-    <button id="searchBtn" class="search-btn" aria-label="Search">
-        <svg class="search-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+    <button id="searchBtn" class="search-btn" type="button" aria-label="Search" data-label="searchBtn">
+        <svg class="search-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <circle cx="11" cy="11" r="8"></circle>
         <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
         </svg>
     </button>
-    <input type="text" id="searchInput" placeholder="B1-027..." enterkeyhint="search">
-    <button id="clearBtn" class="clear-btn">&times;</button>
+    <input type="text" id="searchInput" placeholder="B1-027 or 27" enterkeyhint="search" autocomplete="off" autocapitalize="characters" spellcheck="false"
+        role="combobox" aria-expanded="false" aria-controls="suggestionsList" aria-autocomplete="list" aria-label="Room code or number" data-label="searchLabel" data-placeholder="searchPlaceholder">
+    <button id="clearBtn" class="clear-btn" type="button" aria-label="Clear search" data-label="clearBtn">&times;</button>
+    <ul id="suggestionsList" class="suggestions-list" role="listbox" aria-label="Matching rooms" data-label="suggestions"></ul>
     </div>
   </header>
 
   <!-- Main Display Area -->
-  <main class="main-wrapper">
-    
+  <main class="main-wrapper map-layout">
+
+    <div class="result-area" aria-live="polite">
     <!-- Room Info Card Overlay -->
     <div id="infoCard" class="info-card">
-      <p id="roomType"></p>
+      <button id="copyLinkBtn" class="copy-link-btn" type="button"></button>
+      <h2 id="roomType"></h2>
       <p id="building"></p>
       <p id="floor"></p>
-      <p id="roomDirections"></p>
+      <h3 data-text="directions">Directions</h3>
+      <ol id="roomDirections"></ol>
     </div>
 
     <div id="matchingRooms" class="matching-rooms">
         <p id="textMessage"></p>
-        <button id="btn0"></button>
-        <button id="btn1"></button>
+        <button id="btn0" type="button"></button>
+        <button id="btn1" type="button"></button>
+        <button id="retryBtn" type="button" data-text="retryBtn">Try again</button>
+    </div>
     </div>
 
+<!-- Map area: the direction is always ltr so the map is never flipped -->
+<div class="map-area">
+<div class="floor-controls">
+    <button id="floorBtn0" class="floor-btn" type="button" data-text="floor0">Ground floor</button>
+    <button id="floorBtn1" class="floor-btn" type="button" data-text="floor1">First floor</button>
+</div>
 <!-- SVG Blueprint Container -->
-<div id="svgContainer">
-    
-    <!-- Direct Inline SVG or <img> tag where your blueprint is loaded -->
+<div id="svgContainer" class="svg-container" dir="ltr" tabindex="0" role="group" aria-label="Building map" data-label="mapLabel">
+    <div class="map-controls">
+        <button id="zoomInBtn" type="button" aria-label="Zoom in" data-label="zoomIn">+</button>
+        <button id="zoomOutBtn" type="button" aria-label="Zoom out" data-label="zoomOut">&minus;</button>
+        <button id="recenterBtn" type="button" aria-label="Center the map" data-label="recenter">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="6"></circle>
+            <path d="M12 2v4M12 18v4M2 12h4M18 12h4"></path>
+            </svg>
+        </button>
+    </div>
+    <button id="nextStepBtn" class="next-step-btn" type="button" data-text="nextStepBtn">At the stairs? Show first floor</button>
+
     <svg id="map-svg" width="100%" height="100%" viewBox="0 0 1000 3300" style="fill-rule:evenodd;clip-rule:evenodd;stroke-linejoin:round;stroke-miterlimit:1.77326;">
         <g id="ground-floor" class="ground-floor" transform="matrix(2.24485e-17,-0.366612,0.367842,2.25238e-17,-154.709,1631.3)">
             <g transform="matrix(1.66839e-16,2.71558,-5.20006,3.17347e-16,12335.4,421.661)">
@@ -431,14 +453,23 @@
             style="fill:rgb(0,167,98);"/>
         </g>
         </g>
+        <!-- Filled by functionality.js: the room codes, and the route of the selected room -->
+        <g id="roomLabels"></g>
+        <g id="routeLayer"></g>
     <defs>
+        <marker id="routeArrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="3" markerHeight="3" orient="auto">
+            <path d="M0,0L10,5L0,10Z" style="fill:rgb(74,240,150);"/>
+        </marker>
         <image id="_Image1" width="65px" height="215px" xlink:href="data:image/png;base64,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"/>
     </defs>
         </svg>
     </div>
+    <p class="map-hint" data-text="mapHint">Drag to move, pinch to zoom, tap a room to select it.</p>
+</div>
 </main>
     
     <!--java script code-->
+    <script src="i18n.js"></script>
     <script src="functionality.js"></script>
 
 </body>

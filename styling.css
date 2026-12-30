@@ -1,3 +1,9 @@
+:root {
+  --main-green: #007a47;      /* white text on it is easy to read */
+  --bright-green: #4af096;    /* route and highlights on dark areas */
+  --page-color: #24333c;
+}
+
 /* Global Reset */
 * {
   box-sizing: border-box;
@@ -7,7 +13,7 @@
 
 body {
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-  background-color: #24333c; /* Dark slate blue-gray background */
+  background-color: var(--page-color); /* Dark slate blue-gray background */
   color: #ffffff;
   display: flex;
   flex-direction: column;
@@ -15,29 +21,50 @@ body {
   align-items: center;
 }
 
+button {
+  font-family: inherit;
+}
+
+:focus-visible {
+  outline: 3px solid #ffd54a;
+  outline-offset: 2px;
+}
+
 /* Header Styling */
 .app-header {
-  position: relative; /* Essential for top-right alignment */
+  position: relative; /* Essential for top corners alignment */
+  z-index: 2;         /* the suggestions go over the map */
   width: 100%;
-  background-color: #00aa63; /* Vibrant green top bar */
-  padding:16px 16px 20px 16px;
+  background-color: var(--main-green);
+  padding: 12px 16px 16px 16px;
   display: flex;
   flex-direction: column;
   align-items: center;
 }
 
-/* About Us link styling */
-.about-link {
+/* About Us link and language button styling */
+.about-link,
+.lang-btn {
   position: absolute;
-  top: 16px;
-  right: 16px;
+  top: 12px;
   color: #ffffff;
   text-decoration: none;
   font-size: 0.85rem;
   font-weight: 600;
-  padding: 12px 12px;
-  border-radius: 20px;
-  background-color: rgba(255, 255, 255, 0.15);
+  line-height: 20px;
+  padding: 12px 14px;
+  border: none;
+  border-radius: 22px;
+  background-color: rgba(0, 0, 0, 0.18);
+  cursor: pointer;
+}
+
+.about-link {
+  inset-inline-end: 16px;
+}
+
+.lang-btn {
+  inset-inline-start: 16px;
 }
 
 .header-logo {
@@ -46,225 +73,509 @@ body {
   justify-content: center;
   align-items: center;
   gap: 10px;
-  margin-top: 10px;
-  margin-bottom: 0px;
+  margin-top: 48px;
 }
 
-.header-logo img{
-  width: auto !important;
-  height: 4em !important;
+.header-logo img {
+  width: auto;
+  height: 2.6em;
   display: inline-block;
   object-fit: contain;
-  flex-shrink: 0;}
+  flex-shrink: 0;
+}
 
-.header-logo h2 {
-  font-size: 1.8rem;
+.header-logo h1 {
+  font-size: 1.5rem;
   font-weight: 800;
-  letter-spacing: -0.5px;
-  margin: 0;                    
   color: #ffffff;
 }
 
 .header-subtitle {
   font-size: 0.95rem;
   font-weight: 600;
-  margin-top: 20px;
+  margin-top: 4px;
   margin-bottom: 10px;
   color: #ffffff;
-  opacity: 0.95;
 }
 
 /* Search Bar Styling */
 .search-box {
   position: relative;
   width: 100%;
-  max-width: 250px;
+  max-width: 360px;
   display: flex;
   align-items: center;
-}
-
-.search-icon {
-  position: absolute;
-  left: 12px;
-  color: #333333;
-  font-size: 0.9rem;
 }
 
 .search-box input {
   width: 100%;
   font-size: 16px; /* Prevents auto-zoom on mobile safari */
-  padding: 12px 40px 12px 48px; /* Comfortable height */  border-radius: 6px;
+  padding: 14px 48px; /* Comfortable height */
+  border-radius: 8px;
   border: none;
-  outline: none;
-  color: #8bab0b;
+  color: #16222a;
+  background-color: #ffffff;
 }
 
-/* Clickable Magnifying Glass Button on the Left */
+.search-box input::placeholder {
+  color: #5b6870;
+}
+
+.search-icon {
+  position: absolute;
+  inset-inline-start: 12px;
+  color: #333333;
+  font-size: 0.9rem;
+}
+
+/* Clickable Magnifying Glass Button */
 .search-btn {
   position: absolute;
-  left: 2px;
+  inset-inline-start: 2px;
   background: transparent;
   border: none;
-  color: #555555;
-  font-size: 0.95rem;
-  padding: 6px 8px;
+  color: #444f56;
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 4px;
+  border-radius: 6px;
   min-width: 44px;
   min-height: 44px;
   transition: color 0.2s ease, background-color 0.2s ease;
 }
+
 /* Controls the icon size and color */
 .search-svg {
   width: 18px;
   height: 18px;
-  stroke: #555555;
-  transition: stroke 0.2s ease;
 }
+
 .search-btn:hover {
-  color: #00aa63;
-  background-color: rgba(0, 0, 0, 0.1);
+  color: var(--main-green);
+  background-color: rgba(0, 0, 0, 0.08);
 }
 
 .clear-btn {
   position: absolute;
-  right: 10px;
+  inset-inline-end: 2px;
   background: none;
   border: none;
-  font-size: 1.2rem;
-  color: #555555;
+  font-size: 1.4rem;
+  color: #444f56;
   cursor: pointer;
   line-height: 1;
   min-width: 44px;
   min-height: 44px;
 }
 
+.search-box :focus-visible {
+  outline-offset: 0;
+}
+
+/* Suggestions under the search bar */
+.suggestions-list {
+  display: none;
+  position: absolute;
+  top: calc(100% + 4px);
+  inset-inline: 0;
+  list-style: none;
+  background-color: #ffffff;
+  color: #16222a;
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+
+.suggestions-list li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 6px 14px;
+  cursor: pointer;
+}
+
+.suggestions-list li + li {
+  border-top: 1px solid #e2e8eb;
+}
+
+.suggestions-list strong {
+  flex-shrink: 0;
+}
+
+.suggestions-list span {
+  font-size: 0.8rem;
+  color: #4a575f;
+}
+
+.suggestions-list li:hover,
+.suggestions-list li[aria-selected="true"] {
+  background-color: #d9f3e6;
+}
+
 /* Main Content Area */
 .main-wrapper {
   width: 100%;
-  max-width: 440px;
-  padding: 16px;
+  max-width: 560px;
+  padding: 12px 16px 16px 16px;
   display: flex;
   flex-direction: column;
   align-items: center;
 }
 
+.result-area,
+.map-area {
+  width: 100%;
+}
+
 /* Info Box Overlay */
 .info-card {
+  display: none;
   width: 100%;
-  background-color: rgba(255, 255, 255, 0.12);
+  background-color: #35454f;
   border-radius: 10px;
   padding: 12px 16px;
-  font-size: 0.85rem;
-  color: #d1d5db;
+  margin-bottom: 12px;
+  font-size: 0.9rem;
+  color: #dfe5e9;
+  line-height: 1.5;
+}
+
+.info-card h2 {
+  font-size: 1.15rem;
+  color: #ffffff;
+}
+
+.info-card h3 {
+  font-size: 0.95rem;
+  color: #ffffff;
+  margin-top: 8px;
+}
+
+/* building and floor on one line */
+.info-card #building,
+.info-card #floor {
+  display: inline-block;
+  margin-inline-end: 14px;
+}
+
+.info-card ol {
+  padding-inline-start: 20px;
+}
+
+.info-card li {
+  margin-top: 2px;
+}
+
+.copy-link-btn {
+  float: inline-end;
+  max-width: 100%;
+  min-height: 44px;
+  margin-inline-start: 10px;
+  padding: 8px 14px;
+  border: 1px solid #9fb0ba;
+  border-radius: 8px;
+  background: transparent;
+  color: #ffffff;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.about-card {
+  display: block;
+  font-size: 0.95rem;
+  line-height: 1.6;
+}
+
+.about-card h2,
+.about-card p {
+  margin-bottom: 12px;
+}
+
+#formLink {
+  display: inline-block;
+  color: #ffffff;
+  text-decoration: none;
+  font-weight: bold;
+  padding: 10px 18px;
+  border-radius: 22px;
+  background-color: var(--main-green);
+}
+
+.matching-rooms {
+  display: none;
+  width: 100%;
+  gap: 10px;
+  flex-flow: row wrap;
+  background-color: #35454f;
+  border-radius: 10px;
+  padding: 14px 16px;
+  margin-bottom: 12px;
+  font-size: 0.95rem;
   line-height: 1.4;
-  backdrop-filter: blur(4px);
-  border: 1px solid rgba(255, 255, 255, 0.08);
 }
 
-.matching-rooms{
-    width: 100%;
-    gap: 20px;
-    display: flex;
-    flex-direction: row; 
-    align-items: stretch;
-    /*align-items: center;      /* Forces children to line up side-by-side */
-    justify-content: center;
-    background-color: rgba(255, 255, 255, 0.12);
-    border-radius: 10px;
-    padding: 16px 16px;
-    font-size: 0.85rem;
-    font-weight: bold;
-    color: #22e470;
-    line-height: 1.4;
-    margin-bottom: 10px;
-    backdrop-filter: blur(4px);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-}
-.matching-rooms p{
-    max-width: 150px;
-    text-align: left;
-
-}
-.matching-rooms button{
-    flex: 1;
-    font-size:smaller;
-    max-width: 100px;
-    margin-top: 10px;
-    padding: 10px 10px;
-    border-radius: 10px;
-    border-width: 2px;
-    border-color: #00aa63;
-    border-style: solid;
-    cursor: pointer;
-    font-weight: bold;
-    color: #00aa63;
-    text-align:center;
-    white-space: normal; 
-    align-items: stretch;
-    justify-content: center;
-    height: auto;
-  }
-
-.info-card p {
-  margin-bottom: 4px;
+.matching-rooms p {
+  width: 100%;
+  overflow-wrap: anywhere;
 }
 
-.info-card p:last-child {
-  margin-bottom: 0;
+.matching-rooms button {
+  display: none;
+  flex: 1;
+  min-height: 48px;
+  padding: 8px 10px;
+  border: none;
+  border-radius: 8px;
+  background-color: #ffffff;
+  color: #00663b;
+  font-size: 0.9rem;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+/* Map */
+.floor-controls {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 8px;
+  padding: 4px;
+  border-radius: 10px;
+  background-color: #17232a;
+}
+
+.floor-btn {
+  flex: 1;
+  min-height: 44px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: #dfe5e9;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.floor-btn[aria-pressed="true"] {
+  background-color: var(--main-green);
+  color: #ffffff;
 }
 
 .svg-container {
+  position: relative;
   width: 100%;
-  max-width: 100%;
-  background-color: none;
-  border-radius: 4px;
+  height: 55vh;
+  height: 55svh; /* does not change when the browser bar hides */
+  min-height: 260px;
+  background-color: rgb(42, 42, 42); /* same as the map background */
+  border-radius: 10px;
   overflow: hidden;
+  touch-action: none; /* the fingers move the map, not the page */
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  cursor: grab;
+}
+
+.svg-container:active {
+  cursor: grabbing;
+}
+
+.svg-container > svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.map-controls {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 1;
   display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.map-controls button {
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
   justify-content: center;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+  border: none;
+  border-radius: 10px;
+  background-color: #ffffff;
+  color: #16222a;
+  font-size: 1.5rem;
+  line-height: 1;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+  cursor: pointer;
+}
+
+.next-step-btn {
+  display: none;
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1;
+  width: max-content;
+  max-width: calc(100% - 24px);
+  min-height: 44px;
+  padding: 8px 18px;
+  border: none;
+  border-radius: 22px;
+  background-color: var(--bright-green);
+  color: #10231a;
+  font-size: 0.9rem;
+  font-weight: 700;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+  cursor: pointer;
+}
+
+.map-hint {
+  margin-top: 8px;
+  font-size: 0.8rem;
+  text-align: center;
+  color: #c3cdd3;
 }
 
 .rooms {
-fill:rgb(128,128,128);
-stroke: none;
+  fill: rgb(150, 164, 172);
+  stroke: none;
+}
+
+.rooms g[id^="b1-"] {
+  cursor: pointer;
+}
+
+.label text {
+  fill: #ffffff !important;
+}
+
+#roomLabels,
+#routeLayer,
+.label {
+  pointer-events: none;
+}
+
+.room-label {
+  font-size: 30px;
+  font-weight: 700;
+  fill: #16222a;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+.small-label {
+  font-size: 16px;
+}
+
+/* Route of the selected room */
+.route-border,
+.route-line {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.route-border {
+  stroke: #10231a;
+  stroke-width: 24;
+}
+
+.route-line {
+  stroke: var(--bright-green);
+  stroke-width: 14;
+  stroke-dasharray: 1;
+  animation: drawRoute 0.9s ease-out;
+}
+
+.start-point {
+  fill: #ffffff;
+  stroke: #1668d6;
+  stroke-width: 10;
+}
+
+.route-label {
+  font-size: 34px;
+  font-weight: 700;
+  fill: #ffffff;
+  stroke: #10231a;
+  stroke-width: 8;
+  paint-order: stroke;
+  dominant-baseline: central;
+}
+
+@keyframes drawRoute {
+  from { stroke-dashoffset: 1; }
+  to   { stroke-dashoffset: 0; }
 }
 
 #directions {
-    display: block !important;
+  display: block !important;
 }
 
 /* Hide all child groups inside directions by default */
 #directions g {
-    display: none 
+  display: none;
 }
 
 /* Show only the active path group when JS adds the class */
 #directions g.active-path,
 #directions g.active-path path {
-    display: inline !important;
-    visibility: visible !important;
-    animation: roomBlink 1s infinite ease-in-out !important;
+  display: inline !important;
+  visibility: visible !important;
 }
 
 .blink-green {
-    fill: #22c55e !important;
-    stroke: #22c55e !important;
-    stroke-width: 10px !important;
-    animation: roomBlink 1s infinite ease-in-out !important;
+  fill: #22c55e !important;
+  animation: roomBlink 0.8s 3 ease-in-out;
 }
 
 @keyframes roomBlink {
-    0%   { opacity: 1; }
-    50%  { opacity: 0.2; }
-    100% { opacity: 1; }
+  0%   { opacity: 1; }
+  50%  { opacity: 0.35; }
+  100% { opacity: 1; }
 }
-.svg-container img, 
-.svg-container svg {
-  width: 100%;
-  height: auto;
-  display: block;
+
+/* Computers: the result beside the map */
+@media (min-width: 900px) {
+  .map-layout {
+    max-width: 1100px;
+    flex-direction: row;
+    align-items: flex-start;
+    gap: 20px;
+    padding-top: 20px;
+  }
+
+  .map-layout .result-area {
+    flex: 0 0 340px;
+  }
+
+  .map-layout .map-area {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .svg-container {
+    height: 68vh;
+  }
+}
+
+/* No empty column before the first search */
+@media (min-width: 900px) {
+  .result-area:not(:has(> [style*="block"], > [style*="flex"])) {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
 }
