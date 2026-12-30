@@ -20,6 +20,7 @@ let floorBadge = document.getElementById('floorBadge');
 const mapSvg = document.getElementById('map-svg');
 const roomLabels = document.getElementById('roomLabels');
 const routeLayer = document.getElementById('routeLayer');
+const rotateLayer = document.getElementById('rotateLayer');
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
 let roomData = [];
@@ -333,175 +334,6 @@ function writeRoomInfo(room) {
 }
 
 
-/* ---------- Routes ----------
-   All the numbers are positions on the map (the svg viewBox).
-   They follow the middle of the paths drawn in the "directions" group. */
-
-const middleX = 499;
-const corridorX = { left: 193, right: 805 };    // sides of the map, not of the person walking
-const hallX = { left: 392, right: 606 };        // way around the opening on the first floor
-
-const routePoints = {
-    'Labs Building':    { start: 1772, stairsUp: 2414, stairsExit: 2353, opening: 2313, hall: 2216, corridor: 2481 },
-    'Classes Building': { start: 1768, stairsUp: 1118, stairsExit: 1179, opening: 1224, hall: 1320, corridor: 1050 }
-};
-const stairsX = 436;
-
-function getRoomShape(room) {
-    const targetId = (room["gf-match-id"] || room["room-code"]).toLowerCase();
-    return document.getElementById(targetId);
-}
-
-// Corners of a room shape, as positions on the map
-function getShapePoints(shape) {
-    let matrix = mapSvg.createSVGMatrix();
-    const path = shape.querySelector('path');
-    for (let element = path; element !== mapSvg; element = element.parentNode) {
-        const transform = element.transform.baseVal.consolidate();
-        if (transform) matrix = transform.matrix.multiply(matrix);
-    }
-    const numbers = path.getAttribute('d').match(/-?[\d.]+/g).map(Number);
-    const points = [];
-    for (let i = 0; i < numbers.length; i += 2) {
-        points.push({
-            x: matrix.a * numbers[i] + matrix.c * numbers[i + 1] + matrix.e,
-            y: matrix.b * numbers[i] + matrix.d * numbers[i + 1] + matrix.f
-        });
-    }
-    return points;
-}
-
-function getBox(points) {
-    const x = points.map(point => point.x), y = points.map(point => point.y);
-    const left = Math.min(...x), top = Math.min(...y);
-    return { x: left, y: top, width: Math.max(...x) - left, height: Math.max(...y) - top };
-}
-
-// hall-big, hall-office, single (at the corridor entrance) or many (inside the corridor)
-function getRouteType(room) {
-    if (room["path-id"].includes('hall')) return room.location.startsWith('beside') ? 'hall-office' : 'hall-big';
-    return room["path-id"].includes('single') ? 'single' : 'many';
-}
-
-// The door is the small part of the shape that sticks out towards the walking area
-function getDoor(room) {
-    const points = getShapePoints(getRoomShape(room));
-    const box = getBox(points);
-    const type = getRouteType(room);
-    const lines = routePoints[room.building];
-    const mapSide = box.x + box.width / 2 < middleX ? 'left' : 'right';
-
-    const distance = point => {
-        if (type === 'many') return Math.abs(point.x - corridorX[mapSide]);
-        if (type === 'single') return Math.abs(point.y - lines.corridor);
-        if (type === 'hall-office') return Math.abs(point.y - lines.hall);
-        return Math.abs(point.x - middleX);
-    };
-    const nearest = Math.min(...points.map(distance));
-    const edge = getBox(points.filter(point => distance(point) < nearest + 3));
-    return { x: edge.x + edge.width / 2, y: edge.y + edge.height / 2, mapSide };
-}
-
-// The route as one list of points for each floor the person walks on
-function getRoute(room) {
-    if (!getRoomShape(room) || !routePoints[room.building] || !room["path-id"]) return null;
-    if (currentLocation) return getLocationRoute(room);
-
-    const lines = routePoints[room.building];
-    const type = getRouteType(room);
-    const door = getDoor(room);
-    const floorNumber = getFloorNumber(room);
-    const route = { from: 0 };      // the floor where the walk starts
-    let points;
-
-    if (floorNumber === 0) {
-        points = [[middleX, lines.start]];
-    } else {
-        route[0] = [[middleX, lines.start], [middleX, lines.stairsUp], [stairsX, lines.stairsUp]];
-        points = [[stairsX, lines.stairsExit], [middleX, lines.stairsExit]];
-        if (type.startsWith('hall')) {
-            points.push([middleX, lines.opening], [hallX[door.mapSide], lines.opening]);
-        }
-    }
-
-    const lastX = points[points.length - 1][0];
-    if (type === 'many') {
-        const x = corridorX[door.mapSide];
-        points.push([middleX, lines.corridor], [x, lines.corridor], [x, door.y]);
-    } else if (type === 'single') {
-        points.push([middleX, lines.corridor], [door.x, lines.corridor]);
-    } else if (type === 'hall-office') {
-        points.push([lastX, lines.hall], [door.x, lines.hall]);
-    } else {
-        points.push([lastX, door.y]);
-    }
-    points.push([door.x, door.y]);
-    route[floorNumber] = points;
-    return route;
-}
-
-// Is c on the left or on the right for a person walking from a to b?
-function getTurn(a, b, c) {
-    const cross = (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]);
-    return cross > 0 ? 'right' : 'left';
-}
-
-// Steps written from the route itself, so the text always matches the map
-function getDirections(room) {
-    const route = getRoute(room);
-    if (!route) return [room.direction];
-    if (currentLocation) return getLocationDirections(room, route);
-
-    const floorNumber = getFloorNumber(room);
-    const type = getRouteType(room);
-    const points = route[floorNumber];
-    const turn = room["path-id"].includes('left') ? 'left' : 'right';
-    const steps = [translate(room.building === 'Labs Building' ? 'goLabs' : 'goClasses')];
-    const values = {
-        turn: translate(turn),
-        opposite: translate(turn === 'left' ? 'right' : 'left')
-    };
-
-    if (floorNumber === 1) {
-        steps.push(translate('takeStairs', { side: translate(getTurn(...route[0])) }));
-        values.exit = translate(getTurn(points[0], points[1], points[2]));
-    }
-    const area = type === 'many' ? 'Corridor' : type === 'single' ? 'Single' : 'Hall';
-    steps.push(translate((floorNumber === 0 ? 'ground' : 'first') + area, values));
-
-    // The rooms on the same side, ordered from the nearest door
-    const neighbors = roomData.filter(other =>
-        other["path-id"] === room["path-id"] && other.location === room.location);
-    const door = getDoor(room);
-    const code = room["room-code"];
-
-    if (type === 'hall-big') {
-        const other = neighbors.find(neighbor => neighbor !== room);
-        if (other) {
-            const isUpper = door.y < getDoor(other).y;
-            const side = isUpper === (door.mapSide === 'right') ? 'left' : 'right';
-            steps.push(translate('roomAheadSide', { code, side: translate(side) }));
-        } else {
-            steps.push(translate('roomAhead', { code }));
-        }
-        return steps;
-    }
-
-    const side = translate(getTurn(...points.slice(-3)));
-    if (neighbors.length > 1) {
-        const walk = neighbor => {
-            const place = getDoor(neighbor);
-            return type === 'many' ? Math.abs(place.y - routePoints[room.building].corridor) : Math.abs(place.x - middleX);
-        };
-        const count = neighbors.filter(neighbor => walk(neighbor) <= walk(room)).length;
-        steps.push(translate('roomCount', { code, side, count: formatCount(count) }));
-    } else {
-        steps.push(translate('roomSide', { code, side }));
-    }
-    return steps;
-}
-
-
 /* ---------- Drawing on the map ---------- */
 
 function createSvgElement(name, attributes, parent) {
@@ -548,8 +380,14 @@ function displayFloor(floorNumber) {
         // No room yet: show only where the person is
         const { x, y } = currentLocation;
         createSvgElement('circle', { cx: x, cy: y, r: 16, class: 'start-point' }, routeLayer);
-        writeRouteLabel(translate('you'), x + 28, y, 'start');
+        writeRouteLabel(translate('you'), [x, y]);
     }
+}
+
+// Smaller text for the rooms that are narrow at the current map angle
+function getLabelSize(width) {
+    if (width < 75) return 'small-label';
+    return width < 110 ? 'medium-label' : '';
 }
 
 // Write the code of every room on the shown floor
@@ -563,16 +401,23 @@ function writeRoomLabels() {
         if (!shape) return;
         shape.style.display = 'inline';
         const box = getBox(getShapePoints(shape));
+        const x = box.x + box.width / 2, y = box.y + box.height / 2;
         createSvgElement('text', {
-            x: box.x + box.width / 2,
-            y: box.y + box.height / 2,
-            class: box.width < 100 ? 'room-label small-label' : 'room-label'
+            x,
+            y,
+            transform: `rotate(${-mapAngle} ${x} ${y})`,
+            class: `room-label ${getLabelSize(mapAngle % 180 === 0 ? box.width : box.height)}`
         }, roomLabels).textContent = room["room-code"];
     });
 
     // The names of the areas
     ['labs', 'classes', 'center'].forEach(area => {
-        document.querySelector(`#${area}-lable text`).textContent = translate(`${area}Lable`);
+        const text = document.querySelector(`#${area}-lable text`);
+        text.textContent = translate(`${area}Lable`);
+        // Turn the name around when the map rotation makes it upside down
+        const box = text.getBBox();
+        const isUpsideDown = mapAngle === (area === 'center' ? 270 : 180);
+        text.setAttribute('transform', `rotate(${isUpsideDown ? 180 : 0} ${box.x + box.width / 2} ${box.y + box.height / 2})`);
     });
 }
 
@@ -593,12 +438,10 @@ function displayRoute() {
 
         const [x, y] = points[0];
         createSvgElement('circle', { cx: x, cy: y, r: 16, class: 'start-point' }, routeLayer);
-        // the stairs label goes to the left of the point, away from the route
-        if (isStartFloor) writeRouteLabel(translate(currentLocation ? 'you' : 'start'), x + 28, y, 'start');
-        else writeRouteLabel(translate('stairs'), x - 28, y, 'end');
+        const startText = isStartFloor ? (currentLocation ? 'you' : 'start') : 'stairs';
+        writeRouteLabel(translate(startText), points[0], points[1]);
         if (usesStairs && isStartFloor) {
-            const [endX, endY] = points[points.length - 1];
-            writeRouteLabel(translate('stairs'), endX - 28, endY, 'end');
+            writeRouteLabel(translate('stairs'), points[points.length - 1], points[points.length - 2]);
         }
         return;
     }
@@ -609,8 +452,23 @@ function displayRoute() {
     if (targetGroup && getFloorNumber(currentRoom) === currentFloor) targetGroup.classList.add('active-path');
 }
 
-function writeRouteLabel(text, x, y, anchor) {
-    createSvgElement('text', { x, y, class: 'route-label', 'text-anchor': anchor }, routeLayer).textContent = text;
+// 1 = the label is on the right of the point, -1 = on the left, away from the next point of the route
+function getLabelSide([x, y], nextPoint) {
+    if (!nextPoint) return 1;
+    const from = rotatePoint({ x, y }, mapAngle);
+    const to = rotatePoint({ x: nextPoint[0], y: nextPoint[1] }, mapAngle);
+    return to.x - from.x > 1 ? -1 : 1;
+}
+
+function writeRouteLabel(text, [x, y], nextPoint) {
+    const side = getLabelSide([x, y], nextPoint);
+    createSvgElement('text', {
+        x: x + 28 * side,
+        y,
+        class: 'route-label',
+        'text-anchor': side === 1 ? 'start' : 'end',
+        transform: `rotate(${-mapAngle} ${x} ${y})`
+    }, routeLayer).textContent = text;
 }
 
 //hiding hightlight function
@@ -643,9 +501,11 @@ nextStepBtn.addEventListener('click', () => changeFloor(1 - currentFloor));
 /* ---------- Moving the map ----------
    mapView is the visible part of the map. Its shape always matches the container. */
 
-const mapBounds = { x: -40, y: 140, width: 1200, height: 3350 };
+const mapBounds = { x: -40, y: 140, width: 1040, height: 3090 };
+const mapMiddle = { x: 500, y: 1690 };      // the map turns around this point
 const minViewWidth = 220;
 let mapView = { x: 0, y: 1500, width: 1000 };
+let mapAngle = 0;               // 0, 90, 180 or 270
 let mapFrame = 0;               // the waiting drawing frame
 let mapCentered = true;         // false after the person moves the map
 let moveFrame = 0;              // the running animation (glide or slide)
@@ -654,19 +514,55 @@ function getMapSize() {
     return { width: svgContainer.clientWidth || 1, height: svgContainer.clientHeight || 1 };
 }
 
+// From a position on the drawing to its position after turning the map (use -mapAngle to go back)
+function rotatePoint({ x, y }, angle) {
+    const cos = Math.round(Math.cos(angle * Math.PI / 180));
+    const sin = Math.round(Math.sin(angle * Math.PI / 180));
+    const moveX = x - mapMiddle.x, moveY = y - mapMiddle.y;
+    return {
+        x: mapMiddle.x + moveX * cos - moveY * sin,
+        y: mapMiddle.y + moveX * sin + moveY * cos
+    };
+}
+
+// The turned map, with extra space so the buttons on the right and at the bottom never hide it
+function getTurnedBounds() {
+    const { x, y, width, height } = mapBounds;
+    const box = getBox([{ x, y }, { x: x + width, y: y + height }].map(point => rotatePoint(point, mapAngle)));
+    return { ...box, width: box.width + 160, height: box.height + 260 };
+}
+
+function rotateMap() {
+    stopMoving();
+    const wasCentered = mapCentered;
+    const size = getMapSize();
+    const height = mapView.width * size.height / size.width;
+    const middle = rotatePoint({ x: mapView.x + mapView.width / 2, y: mapView.y + height / 2 }, 90);
+
+    mapAngle = (mapAngle + 90) % 360;
+    rotateLayer.setAttribute('transform', `rotate(${mapAngle} ${mapMiddle.x} ${mapMiddle.y})`);
+    displayFloor(currentFloor);
+    setMapView({ x: middle.x - mapView.width / 2, y: middle.y - height / 2, width: mapView.width });
+    if (!reducedMotion.matches) {
+        mapSvg.animate([{ transform: 'rotate(-90deg)' }, { transform: 'rotate(0deg)' }], { duration: 400, easing: 'ease-out' });
+    }
+    if (wasCentered) recenterMap();
+}
+
 // Keep the zoom between the limits, and keep the map inside the container
 function limitView(view) {
     const size = getMapSize();
     const ratio = size.height / size.width;
-    const maxWidth = Math.max(mapBounds.width, mapBounds.height / ratio) * 1.05;
+    const bounds = getTurnedBounds();
+    const maxWidth = Math.max(bounds.width, bounds.height / ratio) * 1.05;
     const width = Math.min(Math.max(view.width, minViewWidth), maxWidth);
     const height = width * ratio;
     const limit = (value, length, start, total) => length >= total
         ? start + (total - length) / 2
         : Math.min(Math.max(value, start), start + total - length);
     return {
-        x: limit(view.x, width, mapBounds.x, mapBounds.width),
-        y: limit(view.y, height, mapBounds.y, mapBounds.height),
+        x: limit(view.x, width, bounds.x, bounds.width),
+        y: limit(view.y, height, bounds.y, bounds.height),
         width
     };
 }
@@ -735,14 +631,18 @@ function getCenteredView() {
     const points = currentRoute && currentRoute[currentFloor];
     if (!points) {
         const width = Math.max(1000, 1250 / ratio);
-        return { x: 500 - width / 2, y: 1770 - width * ratio / 2, width };
+        const center = rotatePoint({ x: 500, y: 1770 }, mapAngle);
+        return { x: center.x - width / 2, y: center.y - width * ratio / 2, width };
     }
     const corners = points.map(([x, y]) => ({ x, y }));
     if (getFloorNumber(currentRoom) === currentFloor) corners.push(...getShapePoints(getRoomShape(currentRoom)));
-    // the stairs label is written on the left of the stairs point
-    const stairsPoint = points.find(([x]) => x === stairsX);
-    if (stairsPoint) corners.push({ x: stairsX - 100, y: stairsPoint[1] });
-    const box = getBox(corners);
+    const turnedCorners = corners.map(point => rotatePoint(point, mapAngle));
+    // the labels beside the first and the last points
+    [[points[0], points[1]], [points[points.length - 1], points[points.length - 2]]].forEach(([point, nextPoint]) => {
+        const { x, y } = rotatePoint({ x: point[0], y: point[1] }, mapAngle);
+        turnedCorners.push({ x: x + 100 * getLabelSide(point, nextPoint), y });
+    });
+    const box = getBox(turnedCorners);
 
     // Keep the route away from the floor name at the top, and the buttons on the right and at the bottom
     const topPart = 36 / size.height;
@@ -765,6 +665,7 @@ function recenterMap() {
 document.getElementById('zoomInBtn').addEventListener('click', () => zoomMap(1.6));
 document.getElementById('zoomOutBtn').addEventListener('click', () => zoomMap(1 / 1.6));
 document.getElementById('recenterBtn').addEventListener('click', recenterMap);
+document.getElementById('rotateBtn').addEventListener('click', rotateMap);
 
 // Fingers and mouse
 const pointers = new Map();

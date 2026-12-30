@@ -10,7 +10,7 @@
   --ground-line: #b97f2c;
 
   /* First floor: cool blue colors */
-  --first-empty: #c9d6f2;
+  --first-empty: #33466f;     /* dark blue, close to navy */
   --first-hall: #f7f9ff;
   --first-room: #9db6f0;
   --first-line: #5673bd;
@@ -397,6 +397,7 @@ button {
   --map-hall: var(--ground-hall);
   --map-room: var(--ground-room);
   --map-line: var(--ground-line);
+  --map-outline: #1668d6;
   background-color: var(--map-empty);
   border-radius: 10px;
   overflow: hidden;
@@ -412,6 +413,7 @@ button {
   --map-hall: var(--first-hall);
   --map-room: var(--first-room);
   --map-line: var(--first-line);
+  --map-outline: #ffd54a;
 }
 
 .svg-container:active {
@@ -533,7 +535,7 @@ button {
 
 /* While the next tap sets the location */
 .svg-container.picking-location {
-  outline: 4px solid #1668d6;
+  outline: 4px solid var(--map-outline);
   outline-offset: -4px;
   cursor: crosshair;
 }
@@ -613,6 +615,10 @@ button {
   fill: #16222a;
   text-anchor: middle;
   dominant-baseline: central;
+}
+
+.medium-label {
+  font-size: 22px;
 }
 
 .small-label {

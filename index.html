@@ -84,10 +84,18 @@
             <path d="M12 2v4M12 18v4M2 12h4M18 12h4"></path>
             </svg>
         </button>
+        <button id="rotateBtn" type="button" aria-label="Rotate the map" data-label="rotateBtn">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M20 12a8 8 0 1 1-2.6-5.9"></path>
+            <path d="M20 3v5h-5"></path>
+            </svg>
+        </button>
     </div>
     <button id="nextStepBtn" class="next-step-btn" type="button" data-text="nextStepBtn">At the stairs? Show first floor</button>
 
     <svg id="map-svg" width="100%" height="100%" viewBox="0 0 1000 3300" style="fill-rule:evenodd;clip-rule:evenodd;stroke-linejoin:round;stroke-miterlimit:1.77326;">
+        <!-- Everything inside rotateLayer turns with the rotate button -->
+        <g id="rotateLayer">
         <g id="ground-floor" class="ground-floor" transform="matrix(2.24485e-17,-0.366612,0.367842,2.25238e-17,-154.709,1631.3)">
             <g transform="matrix(1.66839e-16,2.71558,-5.20006,3.17347e-16,12335.4,421.661)">
                 <rect x="12.36" y="1590.41" width="967.473" height="1602.24" style="fill:rgb(42,42,42);"/>
@@ -463,6 +471,7 @@
         <!-- Filled by functionality.js: the room codes, and the route of the selected room -->
         <g id="roomLabels"></g>
         <g id="routeLayer"></g>
+        </g>
     <defs>
         <marker id="routeArrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="3" markerHeight="3" orient="auto">
             <path d="M0,0L10,5L0,10Z" class="route-arrow"/>
@@ -477,6 +486,8 @@
     
     <!--java script code-->
     <script src="i18n.js"></script>
+    <script src="path.js"></script>
+    <script src="directions.js"></script>
     <script src="location.js"></script>
     <script src="functionality.js"></script>
 
