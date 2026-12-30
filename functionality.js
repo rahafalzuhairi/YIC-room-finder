@@ -15,6 +15,7 @@ let copyLinkBtn = document.getElementById('copyLinkBtn');
 let floorBtn0 = document.getElementById('floorBtn0');
 let floorBtn1 = document.getElementById('floorBtn1');
 let nextStepBtn = document.getElementById('nextStepBtn');
+let floorBadge = document.getElementById('floorBadge');
 
 const mapSvg = document.getElementById('map-svg');
 const roomLabels = document.getElementById('roomLabels');
@@ -530,6 +531,11 @@ function displayFloor(floorNumber) {
     floorBtn0.setAttribute('aria-pressed', String(floorNumber === 0));
     floorBtn1.setAttribute('aria-pressed', String(floorNumber === 1));
 
+    // Every floor has its own colors (see styling.css) and its name on the map
+    svgContainer.classList.toggle('first-floor-map', floorNumber === 1);
+    floorBadge.dataset.text = `floor${floorNumber}`;
+    floorBadge.textContent = translate(floorBadge.dataset.text);
+
     clearHighlights();
     writeRoomLabels();
     if (currentRoom) {
@@ -738,14 +744,15 @@ function getCenteredView() {
     if (stairsPoint) corners.push({ x: stairsX - 100, y: stairsPoint[1] });
     const box = getBox(corners);
 
-    // Keep the route away from the buttons on the right and at the bottom
+    // Keep the route away from the floor name at the top, and the buttons on the right and at the bottom
+    const topPart = 36 / size.height;
     const freeWidth = 1 - 60 / size.width;
-    const freeHeight = 1 - (nextStepBtn.style.display === 'none' ? 0 : 70) / size.height;
+    const freeHeight = 1 - topPart - (nextStepBtn.style.display === 'none' ? 0 : 70) / size.height;
     const space = 60;
     const width = Math.max((box.width + space * 2) / freeWidth, (box.height + space * 2) / (ratio * freeHeight), 450);
     return {
         x: box.x + box.width / 2 - width * freeWidth / 2,
-        y: box.y + box.height / 2 - width * ratio * freeHeight / 2,
+        y: box.y + box.height / 2 - width * ratio * (topPart + freeHeight / 2),
         width
     };
 }
